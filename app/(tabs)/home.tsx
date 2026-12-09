@@ -19,6 +19,7 @@ import { StatCard } from '@/components/StatCard';
 import { Theme } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { DEMO_ANNOUNCEMENTS, DEMO_COMPLAINTS } from '@/lib/demoData';
 import { formatDateTime } from '@/lib/validation';
 import { fetchAnnouncements } from '@/services/announcementService';
 import { calculateComplaintStats, fetchMyComplaints } from '@/services/complaintService';
@@ -34,7 +35,7 @@ interface QuickActionItem {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, profile, isAdmin } = useAuth();
+  const { user, profile, isAdmin, isDemoMode } = useAuth();
   const { showToast } = useToast();
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -43,6 +44,13 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadDashboard = useCallback(async () => {
+    if (isDemoMode) {
+      setComplaints(DEMO_COMPLAINTS);
+      setAnnouncements(DEMO_ANNOUNCEMENTS);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     if (!user) return;
     try {
       const [myComplaints, latestAnnouncements] = await Promise.all([
@@ -57,7 +65,7 @@ export default function HomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [showToast, user]);
+  }, [isDemoMode, showToast, user]);
 
   useFocusEffect(
     useCallback(() => {

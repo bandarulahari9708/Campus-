@@ -15,6 +15,7 @@ import { Loading } from '@/components/Loading';
 import { Theme } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { DEMO_ANNOUNCEMENTS } from '@/lib/demoData';
 import { formatDateTime } from '@/lib/validation';
 import { fetchAnnouncements } from '@/services/announcementService';
 import { Announcement, AnnouncementCategory } from '@/types';
@@ -29,7 +30,7 @@ const FILTER_OPTIONS: Array<'All' | AnnouncementCategory> = [
 ];
 
 export default function AnnouncementsScreen() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isDemoMode } = useAuth();
   const { showToast } = useToast();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<'All' | AnnouncementCategory>('All');
@@ -37,6 +38,12 @@ export default function AnnouncementsScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = useCallback(async () => {
+    if (isDemoMode) {
+      setAnnouncements(DEMO_ANNOUNCEMENTS);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     try {
       const list = await fetchAnnouncements();
       setAnnouncements(list);
@@ -46,7 +53,7 @@ export default function AnnouncementsScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [showToast]);
+  }, [isDemoMode, showToast]);
 
   useFocusEffect(
     useCallback(() => {

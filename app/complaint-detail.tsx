@@ -7,6 +7,7 @@ import { Header } from '@/components/Header';
 import { Loading } from '@/components/Loading';
 import { Theme } from '@/constants/theme';
 import { useToast } from '@/context/ToastContext';
+import { DEMO_COMPLAINTS } from '@/lib/demoData';
 import { supabase } from '@/lib/supabase';
 import { formatDateTime } from '@/lib/validation';
 import { getComplaintImageSignedUrl } from '@/services/complaintService';
@@ -24,6 +25,14 @@ export default function ComplaintDetailScreen() {
     async function load() {
       if (!id) {
         setLoading(false);
+        return;
+      }
+      if (id.startsWith('demo-comp-')) {
+        const demoItem = DEMO_COMPLAINTS.find((c) => c.id === id) ?? null;
+        if (active) {
+          setComplaint(demoItem);
+          setLoading(false);
+        }
         return;
       }
       try {

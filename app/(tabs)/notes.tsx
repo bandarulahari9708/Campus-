@@ -20,6 +20,7 @@ import { Loading } from '@/components/Loading';
 import { Theme } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { DEMO_NOTES } from '@/lib/demoData';
 import {
   STUDY_SUBJECTS,
   formatBytes,
@@ -32,7 +33,7 @@ import { StudyNote, StudySubject } from '@/types';
 const SUBJECT_FILTERS: Array<'All' | StudySubject> = ['All', ...STUDY_SUBJECTS];
 
 export default function NotesScreen() {
-  const { user } = useAuth();
+  const { user, isDemoMode } = useAuth();
   const { showToast } = useToast();
 
   const [notes, setNotes] = useState<StudyNote[]>([]);
@@ -54,6 +55,12 @@ export default function NotesScreen() {
   const [uploading, setUploading] = useState(false);
 
   const loadNotes = useCallback(async () => {
+    if (isDemoMode) {
+      setNotes(DEMO_NOTES);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     try {
       const list = await fetchStudyNotes();
       setNotes(list);
@@ -63,7 +70,7 @@ export default function NotesScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [showToast]);
+  }, [isDemoMode, showToast]);
 
   useFocusEffect(
     useCallback(() => {
@@ -118,7 +125,10 @@ export default function NotesScreen() {
   };
 
   const handleUpload = async () => {
-    if (!user) return;
+    if (isDemoMode || !user) {
+      showToast('Sign in with a student account to upload PDF notes.', 'warning');
+      return;
+    }
     if (title.trim().length < 2) {
       showToast('Please enter a note title.', 'error');
       return;

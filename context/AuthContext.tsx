@@ -1,5 +1,6 @@
 import { Session, User } from '@supabase/supabase-js';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { DEMO_PROFILE } from '@/lib/demoData';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { fetchProfile, signOutUser } from '@/services/authService';
 import { Profile } from '@/types';
@@ -10,6 +11,8 @@ interface AuthContextValue {
   profile: Profile | null;
   isLoading: boolean;
   isAdmin: boolean;
+  isDemoMode: boolean;
+  enterDemoMode: () => void;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -20,6 +23,8 @@ const AuthContext = createContext<AuthContextValue>({
   profile: null,
   isLoading: true,
   isAdmin: false,
+  isDemoMode: false,
+  enterDemoMode: () => {},
   refreshProfile: async () => {},
   signOut: async () => {},
 });
@@ -27,6 +32,7 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const loadProfileForUser = useCallback(async (userId: string) => {
@@ -52,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!mounted) return;
         setSession(initialSession);
         if (initialSession?.user) {
+          setIsDemoMode(false);
           await loadProfileForUser(initialSession.user.id);
         }
         if (mounted) setIsLoading(false);
@@ -66,6 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!mounted) return;
       setSession(newSession);
       if (newSession?.user) {
+        setIsDemoMode(false);
         await loadProfileForUser(newSession.user.id);
       } else {
         setProfile(null);
@@ -79,17 +87,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadProfileForUser]);
 
+  const enterDemoMode = useCallback(() => {
+    setIsDemoMode(true);
+    setProfile(DEMO_PROFILE);
+  }, []);
+
   const refreshProfile = useCallback(async () => {
+    if (isDemoMode) {
+      setProfile(DEMO_PROFILE);
+      return;
+    }
     if (session?.user) {
       await loadProfileForUser(session.user.id);
     }
-  }, [session?.user, loadProfileForUser]);
+  }, [isDemoMode, loadProfileForUser, session?.user]);
 
   const signOut = useCallback(async () => {
+    if (isDemoMode) {
+      setIsDemoMode(false);
+      setProfile(null);
+      return;
+    }
     await signOutUser();
     setSession(null);
     setProfile(null);
-  }, []);
+  }, [isDemoMode]);
 
   return (
     <AuthContext.Provider
@@ -98,7 +120,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user: session?.user ?? null,
         profile,
         isLoading,
-        isAdmin: profile?.role === 'admin',
+        isAdmin: !isDemoMode && profile?.role === 'admin',
+        isDemoMode,
+        enterDemoMode,
         refreshProfile,
         signOut,
       }}>

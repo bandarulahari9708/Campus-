@@ -5,14 +5,14 @@ import { Loading } from '@/components/Loading';
 import { Theme } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 
-export default function TabsLayout() {
-  const { session, isLoading } = useAuth();
+export default function TabLayout() {
+  const { session, isDemoMode, isLoading } = useAuth();
 
   if (isLoading) {
     return <Loading fullScreen label="Loading CampusSaathi..." />;
   }
 
-  if (!session) {
+  if (!session && !isDemoMode) {
     return <Redirect href="/login" />;
   }
 

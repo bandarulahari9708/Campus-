@@ -22,7 +22,7 @@ import { STUDY_YEARS, validateImageFile } from '@/lib/validation';
 import { updateStudentProfile, uploadProfileAvatar } from '@/services/authService';
 
 export default function ProfileScreen() {
-  const { user, profile, isAdmin, refreshProfile, signOut } = useAuth();
+  const { user, profile, isAdmin, isDemoMode, refreshProfile, signOut } = useAuth();
   const { showToast } = useToast();
 
   const [editVisible, setEditVisible] = useState(false);
@@ -44,7 +44,10 @@ export default function ProfileScreen() {
   };
 
   const handleSaveProfile = async () => {
-    if (!user) return;
+    if (isDemoMode || !user) {
+      showToast('Sign in with a student account to save profile changes.', 'warning');
+      return;
+    }
     if (fullName.trim().length < 2) {
       showToast('Full name must be at least 2 characters.', 'error');
       return;
@@ -70,7 +73,10 @@ export default function ProfileScreen() {
   };
 
   const handleChangePhoto = async () => {
-    if (!user) return;
+    if (isDemoMode || !user) {
+      showToast('Sign in with a student account to upload a profile picture.', 'warning');
+      return;
+    }
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       showToast('Gallery permission is required to upload a profile picture.', 'warning');
@@ -222,10 +228,23 @@ export default function ProfileScreen() {
         </View>
 
         <Button
-          title="Logout"
-          variant="danger"
-          onPress={handleLogout}
-          icon={<Ionicons name="log-out-outline" size={18} color={Theme.colors.white} />}
+          title={isDemoMode ? 'Sign In / Exit Demo Mode' : 'Logout'}
+          variant={isDemoMode ? 'primary' : 'danger'}
+          onPress={
+            isDemoMode
+              ? async () => {
+                  await signOut();
+                  router.replace('/login');
+                }
+              : handleLogout
+          }
+          icon={
+            <Ionicons
+              name={isDemoMode ? 'log-in-outline' : 'log-out-outline'}
+              size={18}
+              color={Theme.colors.white}
+            />
+          }
         />
       </ScrollView>
 

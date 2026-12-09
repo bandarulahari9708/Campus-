@@ -16,12 +16,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { Theme } from '@/constants/theme';
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { validateEmail, validatePassword } from '@/lib/validation';
 import { sendPasswordResetEmail, signInWithEmail } from '@/services/authService';
 
 export default function LoginScreen() {
+  const { enterDemoMode } = useAuth();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -55,7 +57,15 @@ export default function LoginScreen() {
       showToast('Welcome back to CampusSaathi!', 'success');
       router.replace('/(tabs)/home');
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Login failed.', 'error');
+      const msg = err instanceof Error ? err.message : 'Login failed.';
+      if (msg.toLowerCase().includes('email not confirmed')) {
+        showToast(
+          'Please verify your email link first (or disable Confirm Email in Supabase Auth settings), or use Quick Demo Mode below.',
+          'warning'
+        );
+      } else {
+        showToast(msg, 'error');
+      }
     } finally {
       setLoading(false);
     }
@@ -156,6 +166,16 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             <Button title="Login" onPress={handleLogin} loading={loading} />
+
+            <Button
+              title="Quick Demo Mode (No Login Required)"
+              variant="outline"
+              onPress={() => {
+                enterDemoMode();
+                showToast('Entered Demo Preview Mode.', 'info');
+                router.replace('/(tabs)/home');
+              }}
+            />
 
             <View style={styles.registerRow}>
               <Text style={styles.registerPrompt}>New student on campus? </Text>

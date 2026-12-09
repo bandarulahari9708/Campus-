@@ -32,7 +32,7 @@ const EXAMPLE_QUESTIONS = [
 ];
 
 export default function AssistantScreen() {
-  const { user } = useAuth();
+  const { user, isDemoMode } = useAuth();
   const { showToast } = useToast();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -43,6 +43,11 @@ export default function AssistantScreen() {
   const [sending, setSending] = useState(false);
 
   const loadHistory = useCallback(async () => {
+    if (isDemoMode) {
+      setHistory([]);
+      setInitialLoading(false);
+      return;
+    }
     if (!user) return;
     try {
       const items = await fetchChatHistory(user.id);
@@ -52,14 +57,13 @@ export default function AssistantScreen() {
     } finally {
       setInitialLoading(false);
     }
-  }, [showToast, user]);
+  }, [isDemoMode, showToast, user]);
 
   useEffect(() => {
     loadHistory();
   }, [loadHistory]);
 
   const handleSend = async (promptOverride?: string) => {
-    if (!user) return;
     const text = (promptOverride ?? question).trim();
     if (text.length < 2) {
       showToast('Please type a question first.', 'warning');
@@ -67,6 +71,26 @@ export default function AssistantScreen() {
     }
 
     if (!promptOverride) setQuestion('');
+
+    if (isDemoMode || !user) {
+      const demoAnswer =
+        language === 'te'
+          ? 'ఇది డెమో మోడ్ సమాధానం: క్యాంపస్ ఫిర్యాదుల కోసం Complaints ట్యాబ్‌ను ఉపయోగించండి. పూర్తి Gemini AI సమాధానాల కోసం దయచేసి మీ స్టూడెంట్ ఖాతాతో Login చేయండి.'
+          : 'Demo Mode preview: Use the Complaints tab to report hostel, water, Wi-Fi, or classroom issues with AI categorization, and check Study Notes for PDFs. Sign in with your student account for live Gemini AI responses and saved chat history.';
+      setHistory((prev) => [
+        ...prev,
+        {
+          id: `demo-chat-${Date.now()}`,
+          user_id: 'demo-student',
+          question: text,
+          answer: demoAnswer,
+          language,
+          created_at: new Date().toISOString(),
+        },
+      ]);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
+      return;
+    }
 
     const optimisticId = `temp-${Date.now()}`;
     const optimisticItem: ChatHistoryItem = {
@@ -113,7 +137,12 @@ export default function AssistantScreen() {
   };
 
   const handleClear = () => {
-    if (!user || history.length === 0) return;
+    if (history.length === 0) return;
+    if (isDemoMode || !user) {
+      setHistory([]);
+      showToast('Demo conversation cleared.', 'info');
+      return;
+    }
     Alert.alert('Clear Conversation', 'Delete your saved CampusSaathi AI chat history?', [
       { text: 'Cancel', style: 'cancel' },
       {

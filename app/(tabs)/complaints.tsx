@@ -21,6 +21,7 @@ import { Loading } from '@/components/Loading';
 import { Theme } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
+import { DEMO_COMPLAINTS } from '@/lib/demoData';
 import { classifyComplaintWithAI } from '@/lib/gemini';
 import {
   COMPLAINT_CATEGORIES,
@@ -50,7 +51,7 @@ const PRIORITIES: ComplaintPriority[] = ['Low', 'Medium', 'High', 'Urgent'];
 
 export default function ComplaintsScreen() {
   const { action } = useLocalSearchParams<{ action?: string }>();
-  const { user } = useAuth();
+  const { user, isDemoMode } = useAuth();
   const { showToast } = useToast();
 
   const [complaints, setComplaints] = useState<Complaint[]>([]);
@@ -80,6 +81,12 @@ export default function ComplaintsScreen() {
   }, [action]);
 
   const loadComplaints = useCallback(async () => {
+    if (isDemoMode) {
+      setComplaints(DEMO_COMPLAINTS);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     if (!user) return;
     try {
       const list = await fetchMyComplaints(user.id);
@@ -90,7 +97,7 @@ export default function ComplaintsScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [showToast, user]);
+  }, [isDemoMode, showToast, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -172,7 +179,6 @@ export default function ComplaintsScreen() {
   };
 
   const handleSubmit = async () => {
-    if (!user) return;
     const validationErr = validateComplaintInput({
       title,
       category,
@@ -181,6 +187,31 @@ export default function ComplaintsScreen() {
     });
     if (validationErr) {
       showToast(validationErr, 'error');
+      return;
+    }
+
+    if (isDemoMode || !user) {
+      const demoTicket: Complaint = {
+        id: `demo-comp-${Date.now()}`,
+        complaint_number: `CS-DEMO-${Math.floor(1100 + Math.random() * 8900)}`,
+        user_id: 'demo-student',
+        title: `[DEMO] ${title.trim()}`,
+        category,
+        description: description.trim(),
+        ai_summary: aiSummary,
+        image_url: null,
+        location: location.trim(),
+        priority,
+        status: 'pending',
+        admin_notes: null,
+        is_demo: true,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      setComplaints((prev) => [demoTicket, ...prev]);
+      setModalVisible(false);
+      resetForm();
+      showToast(`Demo ticket ${demoTicket.complaint_number} added (sign in to save to DB).`, 'info');
       return;
     }
 
